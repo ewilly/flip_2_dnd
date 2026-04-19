@@ -7,6 +7,7 @@
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector
 .DS_Store
 /build
 /captures
@@ -16,5 +17,5 @@ local.properties
 key.properties
 build.sh
 play_store_sign.keystore
-app/release/app-release.aab
+/app/release
 .java-version
