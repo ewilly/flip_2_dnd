@@ -45,6 +45,9 @@ private const val KEY_ACTIVATION_DELAY = "activation_delay"
 private const val KEY_FLASHLIGHT_DETECTION = "flashlight_detection"
 private const val KEY_MEDIA_PLAYBACK_DETECTION = "media_playback_detection"
 private const val KEY_HEADPHONE_DETECTION = "headphone_detection"
+private const val KEY_POCKET_DETECTION = "pocket_detection_enabled"
+private const val KEY_LIGHT_THRESHOLD = "light_threshold"
+
 private const val KEY_DND_SCHEDULE_ENABLED = "schedule_enabled"
 private const val KEY_DND_SCHEDULE_START_TIME = "schedule_start_time"
 private const val KEY_DND_SCHEDULE_END_TIME = "schedule_end_time"
@@ -59,7 +62,6 @@ private const val KEY_VIBRATION_SCHEDULE_ENABLED = "vibration_schedule_enabled"
 private const val KEY_VIBRATION_SCHEDULE_START_TIME = "vibration_schedule_start_time"
 private const val KEY_VIBRATION_SCHEDULE_END_TIME = "vibration_schedule_end_time"
 private const val KEY_VIBRATION_SCHEDULE_DAYS = "vibration_schedule_days"
-
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
 	@ApplicationContext private val appContext: Context
@@ -116,6 +118,9 @@ class SettingsRepositoryImpl @Inject constructor(
 	private val flashlightDetectionEnabled = MutableStateFlow(prefs.getBoolean(KEY_FLASHLIGHT_DETECTION, false))
 	private val mediaPlaybackDetectionEnabled = MutableStateFlow(prefs.getBoolean(KEY_MEDIA_PLAYBACK_DETECTION, false))
 	private val headphoneDetectionEnabled = MutableStateFlow(prefs.getBoolean(KEY_HEADPHONE_DETECTION, false))
+	private val pocketDetectionEnabled = MutableStateFlow(prefs.getBoolean(KEY_POCKET_DETECTION, true))
+	private val lightThreshold = MutableStateFlow(prefs.getFloat(KEY_LIGHT_THRESHOLD, 5f))
+
 	private val dndScheduleEnabled = MutableStateFlow(prefs.getBoolean(KEY_DND_SCHEDULE_ENABLED, false))
 	private val dndScheduleStartTime = MutableStateFlow(prefs.getString(KEY_DND_SCHEDULE_START_TIME, "22:00") ?: "22:00")
 	private val dndScheduleEndTime = MutableStateFlow(prefs.getString(KEY_DND_SCHEDULE_END_TIME, "07:00") ?: "07:00")
@@ -339,6 +344,22 @@ class SettingsRepositoryImpl @Inject constructor(
 		restartFlipDetectorService()
 	}
 
+	override fun getPocketDetectionEnabled(): Flow<Boolean> = pocketDetectionEnabled
+
+	override suspend fun setPocketDetectionEnabled(enabled: Boolean) {
+		prefs.edit().putBoolean(KEY_POCKET_DETECTION, enabled).apply()
+		pocketDetectionEnabled.value = enabled
+		restartFlipDetectorService()
+	}
+
+	override fun getLightThreshold(): Flow<Float> = lightThreshold
+
+	override suspend fun setLightThreshold(threshold: Float) {
+		prefs.edit().putFloat(KEY_LIGHT_THRESHOLD, threshold).apply()
+		lightThreshold.value = threshold
+		restartFlipDetectorService()
+	}
+
 	override fun getDndScheduleEnabled(): Flow<Boolean> = dndScheduleEnabled
 
 	override suspend fun setDndScheduleEnabled(enabled: Boolean) {
@@ -434,4 +455,5 @@ class SettingsRepositoryImpl @Inject constructor(
 		vibrationScheduleDays.value = days
 		restartFlipDetectorService()
 	}
+
 }

@@ -1,23 +1,25 @@
 package dev.robin.flip_2_dnd.presentation.settings
 
+import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,55 +27,45 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import androidx.hilt.navigation.compose.hiltViewModel
+
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import android.os.Build
-import android.provider.Settings
-import android.app.TimePickerDialog
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.Spacer
+
 import dev.robin.flip_2_dnd.R
 import dev.robin.flip_2_dnd.utils.getFileNameFromUri
+
+import kotlin.math.abs
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -319,60 +311,37 @@ fun SettingsScreen(
 						)
 					}
 
-					val activationDelay by viewModel.activationDelay.collectAsState()
 					SettingsSliderItem(
 						title = stringResource(id = R.string.activation_delay),
 						description = stringResource(id = R.string.activation_delay_description),
-						sliderContent = {
-							var sliderPosition by remember { mutableStateOf(activationDelay.toFloat()) }
-							LaunchedEffect(activationDelay) {
-								sliderPosition = activationDelay.toFloat()
-							}
-							Column {
-								Slider(
-									value = sliderPosition,
-									onValueChange = { sliderPosition = it },
-									onValueChangeFinished = {
-										viewModel.setActivationDelay(sliderPosition.toInt())
-									},
-									valueRange = 0f..10f,
-									steps = 9,
-									modifier = Modifier.width(200.dp)
-								)
-								Text(
-									text = stringResource(id = R.string.seconds, sliderPosition.toInt()),
-									style = MaterialTheme.typography.bodySmall,
-									color = MaterialTheme.colorScheme.onSurfaceVariant,
-									modifier = Modifier.padding(start = 8.dp)
-								)
-							}
+						currentValue = viewModel.activationDelay.collectAsState().value.toFloat(),
+						steps = (1..10).map { it * 1f },
+						onValueChanged = { value ->
+							viewModel.setActivationDelay(value.toInt())
+						},
+						valueLabel = {
+							Text(
+								text = stringResource(id = R.string.seconds,
+									viewModel.activationDelay.collectAsState().value),
+								style = MaterialTheme.typography.bodySmall,
+								color = MaterialTheme.colorScheme.onSurfaceVariant
+							)
 						}
 					)
 
 					SettingsSliderItem(
 						title = stringResource(id = R.string.flip_sensitivity),
 						description = stringResource(id = R.string.flip_sensitivity_description),
-						sliderContent = {
-							val flipSensitivity by viewModel.flipSensitivity.collectAsState()
-							var sliderPosition by remember { mutableStateOf(flipSensitivity) }
-
-							LaunchedEffect(flipSensitivity) {
-								sliderPosition = flipSensitivity
-							}
-
-							Slider(
-								value = sliderPosition,
-								onValueChange = { newSensitivity ->
-									val steps = listOf(0f, 0.33f, 0.66f, 1f)
-									val nearestStep =
-										steps.minByOrNull { kotlin.math.abs(it - newSensitivity) } ?: newSensitivity
-									sliderPosition = nearestStep
-								},
-								onValueChangeFinished = {
-									viewModel.setFlipSensitivity(sliderPosition)
-								},
-								modifier = Modifier.width(200.dp),
-								steps = 2
+						currentValue = viewModel.flipSensitivity.collectAsState().value,
+						steps = listOf(0f, 1f/3f, 2f/3f, 1f),
+						onValueChanged = { value ->
+							viewModel.setFlipSensitivity(value)
+						},
+						valueLabel = {
+							Text(
+								text = "${(viewModel.flipSensitivity.collectAsState().value * 100).toInt()}%",
+								style = MaterialTheme.typography.bodySmall,
+								color = MaterialTheme.colorScheme.onSurfaceVariant
 							)
 						}
 					)
@@ -394,687 +363,695 @@ fun SettingsScreen(
 				}
 			}
 
-    item {
-        Column {
-            Spacer(modifier = Modifier.height(16.dp))
+			item {
+				Column {
+					Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = stringResource(id = R.string.detection),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
-            )
+					Text(
+						text = stringResource(id = R.string.detection),
+						color = MaterialTheme.colorScheme.primary,
+						style = MaterialTheme.typography.titleLarge.copy(
+							fontWeight = FontWeight.Bold
+						),
+						modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+					)
 
-            val flashlightDetectionEnabled by viewModel.flashlightDetectionEnabled.collectAsState()
-            SettingsSwitchItem(
-                title = stringResource(id = R.string.flashlight_detection),
-                description = stringResource(id = R.string.flashlight_detection_description),
-                checked = flashlightDetectionEnabled,
-                onCheckedChange = { viewModel.setFlashlightDetectionEnabled(it) },
-            )
+					val flashlightDetectionEnabled by viewModel.flashlightDetectionEnabled.collectAsState()
+					SettingsSwitchItem(
+						title = stringResource(id = R.string.flashlight_detection),
+						description = stringResource(id = R.string.flashlight_detection_description),
+						checked = flashlightDetectionEnabled,
+						onCheckedChange = { viewModel.setFlashlightDetectionEnabled(it) },
+					)
 
-            val mediaPlaybackDetectionEnabled by viewModel.mediaPlaybackDetectionEnabled.collectAsState()
-            SettingsSwitchItem(
-                title = stringResource(id = R.string.media_playback_detection),
-                description = stringResource(id = R.string.media_playback_detection_description),
-                checked = mediaPlaybackDetectionEnabled,
-                onCheckedChange = { viewModel.setMediaPlaybackDetectionEnabled(it) },
-            )
+					val mediaPlaybackDetectionEnabled by viewModel.mediaPlaybackDetectionEnabled.collectAsState()
+					SettingsSwitchItem(
+						title = stringResource(id = R.string.media_playback_detection),
+						description = stringResource(id = R.string.media_playback_detection_description),
+						checked = mediaPlaybackDetectionEnabled,
+						onCheckedChange = { viewModel.setMediaPlaybackDetectionEnabled(it) },
+					)
 
-            val headphoneDetectionEnabled by viewModel.headphoneDetectionEnabled.collectAsState()
-            SettingsSwitchItem(
-                title = stringResource(id = R.string.headphone_detection),
-                description = stringResource(id = R.string.headphone_detection_description),
-                checked = headphoneDetectionEnabled,
-                onCheckedChange = { viewModel.setHeadphoneDetectionEnabled(it) },
-            )
-        }
-    }
+					val headphoneDetectionEnabled by viewModel.headphoneDetectionEnabled.collectAsState()
+					SettingsSwitchItem(
+						title = stringResource(id = R.string.headphone_detection),
+						description = stringResource(id = R.string.headphone_detection_description),
+						checked = headphoneDetectionEnabled,
+						onCheckedChange = { viewModel.setHeadphoneDetectionEnabled(it) },
+					)
 
-    item {
-        Column {
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(id = R.string.general),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
-            )
-
-            SettingsClickableItem(
-                title = stringResource(id = R.string.language),
-                description = stringResource(id = R.string.language_description),
-                onClick = {
-                    try {
-                        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS)
-                        } else {
-                            Intent(android.provider.Settings.ACTION_LOCALE_SETTINGS)
-                        }
-                        intent.data = Uri.fromParts("package", context.packageName, null)
-                        context.startActivity(intent)
-                    } catch (e: ActivityNotFoundException) {
-                        Toast.makeText(
-                            context,
-                            R.string.error_opening_language_settings,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            )
-        }
-    }
-
-    item {
-        Column {
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(id = R.string.sound),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
-            )
-
-            SettingsSwitchItem(
-                title = stringResource(id = R.string.sound_enabled),
-                description = stringResource(id = R.string.sound_enabled_description),
-                checked = soundEnabled,
-                onCheckedChange = { viewModel.setSoundEnabled(it) },
-            )
-        }
-    }
-
-    item {
-        if (soundEnabled) {
-            Column {
-                var dndOnExpanded by remember { mutableStateOf(false) }
-                var dndOffExpanded by remember { mutableStateOf(false) }
-                val soundSheetState = rememberModalBottomSheetState()
-
-                val dndOnCustomSoundUri by viewModel.dndOnCustomSoundUri.collectAsState()
-                val dndOnCustomSoundName = remember(dndOnCustomSoundUri) {
-                    dndOnCustomSoundUri?.let { uriString ->
-                        getFileNameFromUri(context, Uri.parse(uriString))
-                    } ?: "None selected"
-                }
-
-                SettingsClickableItem(
-                    title = stringResource(id = R.string.dnd_on_sound),
-                    description = if (dndOnSound == Sound.CUSTOM) "Custom: $dndOnCustomSoundName" else dndOnSound.name,
-                    trailingIcon = {
-                        Icon(Icons.Default.ArrowDropDown, "Select sound")
-                    },
-                    onClick = { dndOnExpanded = true }
-                )
-
-					if (dndOnExpanded) {
-						ModalBottomSheet(
-							onDismissRequest = { dndOnExpanded = false },
-							sheetState = soundSheetState
-						) {
-							Column {
-								viewModel.availableSounds.forEach { sound ->
-									SettingsClickableItem(
-										title = if (sound == Sound.CUSTOM) "Custom Sound" else sound.name,
-										trailingIcon = {
-											if (sound == dndOnSound) {
-												Icon(
-													painter = painterResource(id = R.drawable.ic_radio_button_checked),
-													contentDescription = "Selected",
-													tint = MaterialTheme.colorScheme.primary
-												)
-											} else {
-												Icon(
-													painter = painterResource(id = R.drawable.ic_radio_button_unchecked),
-													contentDescription = "Not Selected",
-													tint = MaterialTheme.colorScheme.onSurfaceVariant
-												)
-											}
-										},
-										onClick = {
-											if (sound == Sound.CUSTOM) {
-												val intent = Intent(context, SoundPickerActivity::class.java).apply {
-													putExtra(
-														SoundPickerActivity.EXTRA_SOUND_TYPE,
-														SoundPickerActivity.DND_ON_SOUND
-													)
-												}
-												try {
-													context.startActivity(intent)
-												} catch (e: ActivityNotFoundException) {
-													Toast.makeText(context, "Could not open sound picker", Toast.LENGTH_SHORT)
-														.show()
-												}
-											} else {
-												viewModel.setDndOnSound(sound)
-												viewModel.playSelectedSound(sound)
-											}
-											dndOnExpanded = false
-										}
-									)
-								}
+					val pocketDetectionEnabled by viewModel.pocketDetectionEnabled.collectAsState()
+					SettingsSwitchItem(
+						title = stringResource(id = R.string.pocket_detection),
+						description = stringResource(id = R.string.pocket_detection_description),
+						checked = pocketDetectionEnabled,
+						onCheckedChange = { viewModel.setPocketDetectionEnabled(it) },
+					)
+					if (pocketDetectionEnabled) {
+						SettingsSliderItem(
+							title = stringResource(id = R.string.light_threshold),
+							description = stringResource(id = R.string.light_threshold_description),
+							currentValue = viewModel.lightThreshold.collectAsState().value,
+							steps = (1..25).map { it * 1f },
+							onValueChanged = { value ->
+								viewModel.setLightThreshold(value)
+							},
+							valueLabel = {
+								Text(
+									text = "${viewModel.lightThreshold.collectAsState().value.toInt()} lux",
+									style = MaterialTheme.typography.bodySmall,
+									color = MaterialTheme.colorScheme.onSurfaceVariant,
+								)
 							}
-							Spacer(modifier = Modifier.height(20.dp))
-						}
+						)
 					}
+				}
+			}
 
-					val dndOffCustomSoundUri by viewModel.dndOffCustomSoundUri.collectAsState()
-					val dndOffCustomSoundName = remember(dndOffCustomSoundUri) {
-						dndOffCustomSoundUri?.let { uriString ->
-							getFileNameFromUri(context, Uri.parse(uriString))
-						} ?: "None selected"
-					}
+			item {
+				Column {
+					Spacer(modifier = Modifier.height(16.dp))
+
+					Text(
+						text = stringResource(id = R.string.general),
+						color = MaterialTheme.colorScheme.primary,
+						style = MaterialTheme.typography.titleLarge.copy(
+							fontWeight = FontWeight.Bold
+						),
+						modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+					)
 
 					SettingsClickableItem(
-						title = stringResource(id = R.string.dnd_off_sound),
-						description = if (dndOffSound == Sound.CUSTOM) "Custom: $dndOffCustomSoundName" else dndOffSound.name,
-						trailingIcon = {
-							Icon(Icons.Default.ArrowDropDown, "Select sound")
-						},
-						onClick = { dndOffExpanded = true }
-					)
-
-					if (dndOffExpanded) {
-						ModalBottomSheet(
-							onDismissRequest = { dndOffExpanded = false },
-							sheetState = soundSheetState
-						) {
-							Column {
-								viewModel.availableSounds.forEach { sound ->
-									SettingsClickableItem(
-										title = if (sound == Sound.CUSTOM) "Custom Sound" else sound.name,
-										trailingIcon = {
-											if (sound == dndOffSound) {
-												Icon(
-													painter = painterResource(id = R.drawable.ic_radio_button_checked),
-													contentDescription = "Selected",
-													tint = MaterialTheme.colorScheme.primary
-												)
-											} else {
-												Icon(
-													painter = painterResource(id = R.drawable.ic_radio_button_unchecked),
-													contentDescription = "Not Selected",
-													tint = MaterialTheme.colorScheme.onSurfaceVariant
-												)
-											}
-										},
-										onClick = {
-											if (sound == Sound.CUSTOM) {
-												val intent = Intent(context, SoundPickerActivity::class.java).apply {
-													putExtra(
-														SoundPickerActivity.EXTRA_SOUND_TYPE,
-														SoundPickerActivity.DND_OFF_SOUND
-													)
-												}
-												try {
-													context.startActivity(intent)
-												} catch (e: ActivityNotFoundException) {
-													Toast.makeText(context, "Could not open sound picker", Toast.LENGTH_SHORT)
-														.show()
-												}
-											} else {
-												viewModel.setDndOffSound(sound)
-												viewModel.playSelectedSound(sound, isForDndOn = false)
-											}
-											dndOffExpanded = false
-										}
-									)
+						title = stringResource(id = R.string.language),
+						description = stringResource(id = R.string.language_description),
+						onClick = {
+							try {
+								val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+									Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS)
+								} else {
+									Intent(android.provider.Settings.ACTION_LOCALE_SETTINGS)
 								}
+								intent.data = Uri.fromParts("package", context.packageName, null)
+								context.startActivity(intent)
+							} catch (e: ActivityNotFoundException) {
+								Toast.makeText(
+									context,
+									R.string.error_opening_language_settings,
+									Toast.LENGTH_SHORT
+								).show()
 							}
-							Spacer(modifier = Modifier.height(20.dp))
 						}
-					}
+					)
+				}
+			}
+
+			item {
+				Column {
+					Spacer(modifier = Modifier.height(16.dp))
+
+					Text(
+						text = stringResource(id = R.string.sound),
+						color = MaterialTheme.colorScheme.primary,
+						style = MaterialTheme.typography.titleLarge.copy(
+							fontWeight = FontWeight.Bold
+						),
+						modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+					)
 
 					SettingsSwitchItem(
-						title = stringResource(id = R.string.use_custom_volume),
-						description = stringResource(id = R.string.use_custom_volume_description),
-						checked = useCustomVolume,
-						onCheckedChange = { viewModel.setUseCustomVolume(it) },
+						title = stringResource(id = R.string.sound_enabled),
+						description = stringResource(id = R.string.sound_enabled_description),
+						checked = soundEnabled,
+						onCheckedChange = { viewModel.setSoundEnabled(it) },
 					)
+				}
+			}
 
-					if (useCustomVolume) {
-						SettingsSliderItem(
-							title = stringResource(id = R.string.custom_volume),
-							sliderContent = {
-								var sliderPosition by remember { mutableStateOf(customVolume) }
-								LaunchedEffect(customVolume) {
-									sliderPosition = customVolume
+			item {
+				if (soundEnabled) {
+					Column {
+						var dndOnExpanded by remember { mutableStateOf(false) }
+						var dndOffExpanded by remember { mutableStateOf(false) }
+						val soundSheetState = rememberModalBottomSheetState()
+
+						val dndOnCustomSoundUri by viewModel.dndOnCustomSoundUri.collectAsState()
+						val dndOnCustomSoundName = remember(dndOnCustomSoundUri) {
+							dndOnCustomSoundUri?.let { uriString ->
+								getFileNameFromUri(context, Uri.parse(uriString))
+							} ?: "None selected"
+						}
+
+						SettingsClickableItem(
+							title = stringResource(id = R.string.dnd_on_sound),
+							description = if (dndOnSound == Sound.CUSTOM) "Custom: $dndOnCustomSoundName" else dndOnSound.name,
+							trailingIcon = {
+								Icon(Icons.Default.ArrowDropDown, "Select sound")
+							},
+							onClick = { dndOnExpanded = true }
+						)
+
+							if (dndOnExpanded) {
+								ModalBottomSheet(
+									onDismissRequest = { dndOnExpanded = false },
+									sheetState = soundSheetState
+								) {
+									Column {
+										viewModel.availableSounds.forEach { sound ->
+											SettingsClickableItem(
+												title = if (sound == Sound.CUSTOM) "Custom Sound" else sound.name,
+												trailingIcon = {
+													if (sound == dndOnSound) {
+														Icon(
+															painter = painterResource(id = R.drawable.ic_radio_button_checked),
+															contentDescription = "Selected",
+															tint = MaterialTheme.colorScheme.primary
+														)
+													} else {
+														Icon(
+															painter = painterResource(id = R.drawable.ic_radio_button_unchecked),
+															contentDescription = "Not Selected",
+															tint = MaterialTheme.colorScheme.onSurfaceVariant
+														)
+													}
+												},
+												onClick = {
+													if (sound == Sound.CUSTOM) {
+														val intent = Intent(context, SoundPickerActivity::class.java).apply {
+															putExtra(
+																SoundPickerActivity.EXTRA_SOUND_TYPE,
+																SoundPickerActivity.DND_ON_SOUND
+															)
+														}
+														try {
+															context.startActivity(intent)
+														} catch (e: ActivityNotFoundException) {
+															Toast.makeText(context, "Could not open sound picker", Toast.LENGTH_SHORT)
+																.show()
+														}
+													} else {
+														viewModel.setDndOnSound(sound)
+														viewModel.playSelectedSound(sound)
+													}
+													dndOnExpanded = false
+												}
+											)
+										}
+									}
+									Spacer(modifier = Modifier.height(20.dp))
 								}
-								Slider(
-									value = sliderPosition,
-									onValueChange = { newVolume ->
-										val steps = listOf(0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1f)
-										val nearestStep =
-											steps.minByOrNull { kotlin.math.abs(it - newVolume) } ?: newVolume
-										sliderPosition = nearestStep
-									},
-									onValueChangeFinished = {
-										viewModel.setCustomVolume(sliderPosition)
-										// Play DND on sound as feedback when slider changes
+							}
+
+							val dndOffCustomSoundUri by viewModel.dndOffCustomSoundUri.collectAsState()
+							val dndOffCustomSoundName = remember(dndOffCustomSoundUri) {
+								dndOffCustomSoundUri?.let { uriString ->
+									getFileNameFromUri(context, Uri.parse(uriString))
+								} ?: "None selected"
+							}
+
+							SettingsClickableItem(
+								title = stringResource(id = R.string.dnd_off_sound),
+								description = if (dndOffSound == Sound.CUSTOM) "Custom: $dndOffCustomSoundName" else dndOffSound.name,
+								trailingIcon = {
+									Icon(Icons.Default.ArrowDropDown, "Select sound")
+								},
+								onClick = { dndOffExpanded = true }
+							)
+
+							if (dndOffExpanded) {
+								ModalBottomSheet(
+									onDismissRequest = { dndOffExpanded = false },
+									sheetState = soundSheetState
+								) {
+									Column {
+										viewModel.availableSounds.forEach { sound ->
+											SettingsClickableItem(
+												title = if (sound == Sound.CUSTOM) "Custom Sound" else sound.name,
+												trailingIcon = {
+													if (sound == dndOffSound) {
+														Icon(
+															painter = painterResource(id = R.drawable.ic_radio_button_checked),
+															contentDescription = "Selected",
+															tint = MaterialTheme.colorScheme.primary
+														)
+													} else {
+														Icon(
+															painter = painterResource(id = R.drawable.ic_radio_button_unchecked),
+															contentDescription = "Not Selected",
+															tint = MaterialTheme.colorScheme.onSurfaceVariant
+														)
+													}
+												},
+												onClick = {
+													if (sound == Sound.CUSTOM) {
+														val intent = Intent(context, SoundPickerActivity::class.java).apply {
+															putExtra(
+																SoundPickerActivity.EXTRA_SOUND_TYPE,
+																SoundPickerActivity.DND_OFF_SOUND
+															)
+														}
+														try {
+															context.startActivity(intent)
+														} catch (e: ActivityNotFoundException) {
+															Toast.makeText(context, "Could not open sound picker", Toast.LENGTH_SHORT)
+																.show()
+														}
+													} else {
+														viewModel.setDndOffSound(sound)
+														viewModel.playSelectedSound(sound, isForDndOn = false)
+													}
+													dndOffExpanded = false
+												}
+											)
+										}
+									}
+									Spacer(modifier = Modifier.height(20.dp))
+								}
+							}
+
+							SettingsSwitchItem(
+								title = stringResource(id = R.string.use_custom_volume),
+								description = stringResource(id = R.string.use_custom_volume_description),
+								checked = useCustomVolume,
+								onCheckedChange = { viewModel.setUseCustomVolume(it) },
+							)
+
+							if (useCustomVolume) {
+								SettingsSliderItem(
+									title = stringResource(R.string.custom_volume),
+									currentValue = customVolume,
+									steps = (1..40).map { it * 0.025f },
+									onValueChanged = {
+										viewModel.setCustomVolume(it)
 										viewModel.playSelectedSound(viewModel.dndOnSound.value)
 									},
-									modifier = Modifier.width(200.dp),
-									steps = 9
-								)
-							}
-						)
-					}
-
-					Spacer(modifier = Modifier.height(12.dp))
-
-					ScheduleSection(
-						title = null,
-						enabled = soundScheduleEnabled,
-						onEnabledChange = { viewModel.setSoundScheduleEnabled(it) },
-						description = stringResource(id = R.string.sound_schedule_description),
-						startTime = soundScheduleStartTime,
-						onStartTimeChange = { viewModel.setSoundScheduleStartTime(it) },
-						endTime = soundScheduleEndTime,
-						onEndTimeChange = { viewModel.setSoundScheduleEndTime(it) },
-						selectedDays = soundScheduleDays,
-						onDaysChange = { viewModel.setSoundScheduleDays(it) }
-					)
-				}
-			}
-		}
-
-	item {
-		Column {
-			// Vibration Section
-			Text(
-				text = stringResource(id = R.string.vibration),
-				color = MaterialTheme.colorScheme.primary,
-				style = MaterialTheme.typography.titleLarge.copy(
-					fontWeight = FontWeight.Bold
-				),
-				modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
-			)
-
-			SettingsSwitchItem(
-				title = stringResource(id = R.string.vibration_enabled),
-				description = stringResource(id = R.string.vibration_enabled_description),
-				checked = vibrationEnabled,
-				onCheckedChange = { viewModel.setVibrationEnabled(it) },
-			)
-
-			if (vibrationEnabled) {
-				var dndOnVibrationExpanded by remember { mutableStateOf(false) }
-				var dndOffVibrationExpanded by remember { mutableStateOf(false) }
-				val vibrationSheetState = rememberModalBottomSheetState()
-
-				SettingsClickableItem(
-					title = stringResource(id = R.string.dnd_on_vibration_pattern),
-					description = viewModel.dndOnVibration.collectAsState().value.displayName,
-					trailingIcon = {
-						Icon(Icons.Default.ArrowDropDown, "Select vibration pattern")
-					},
-					onClick = { dndOnVibrationExpanded = true }
-				)
-
-				if (dndOnVibrationExpanded) {
-					ModalBottomSheet(
-						onDismissRequest = { dndOnVibrationExpanded = false },
-						sheetState = vibrationSheetState
-					) {
-						Column {
-							viewModel.availableVibrationPatterns.forEach { pattern ->
-								SettingsClickableItem(
-									title = pattern.displayName,
-									trailingIcon = {
-										if (pattern == viewModel.dndOnVibration.collectAsState().value) {
-											Icon(
-												painter = painterResource(id = R.drawable.ic_radio_button_checked),
-												contentDescription = "Selected",
-												tint = MaterialTheme.colorScheme.primary
-											)
-										} else {
-											Icon(
-												painter = painterResource(id = R.drawable.ic_radio_button_unchecked),
-												contentDescription = "Not Selected",
-												tint = MaterialTheme.colorScheme.onSurfaceVariant
-											)
-										}
-									},
-									onClick = {
-										viewModel.setDndOnVibration(pattern)
-										viewModel.playSelectedVibration(pattern)
-										dndOnVibrationExpanded = false
+									valueLabel = {
+										Text(
+											text = "${(viewModel.customVolume.collectAsState().value * 100).toInt()}%",
+											style = MaterialTheme.typography.bodySmall,
+											color = MaterialTheme.colorScheme.onSurfaceVariant
+										)
 									}
 								)
 							}
-						}
-						Spacer(modifier = Modifier.height(20.dp))
-					}
-				}
 
-				SettingsClickableItem(
-					title = stringResource(id = R.string.dnd_off_vibration_pattern),
-					description = viewModel.dndOffVibration.collectAsState().value.displayName,
-					trailingIcon = {
-						Icon(Icons.Default.ArrowDropDown, "Select vibration pattern")
-					},
-					onClick = { dndOffVibrationExpanded = true }
-				)
+							Spacer(modifier = Modifier.height(12.dp))
 
-				if (dndOffVibrationExpanded) {
-					ModalBottomSheet(
-						onDismissRequest = { dndOffVibrationExpanded = false },
-						sheetState = vibrationSheetState
-					) {
-						Column {
-							viewModel.availableVibrationPatterns.forEach { pattern ->
-								SettingsClickableItem(
-									title = pattern.displayName,
-									trailingIcon = {
-										if (pattern == viewModel.dndOffVibration.collectAsState().value) {
-											Icon(
-												painter = painterResource(id = R.drawable.ic_radio_button_checked),
-												contentDescription = "Selected",
-												tint = MaterialTheme.colorScheme.primary
-											)
-										} else {
-											Icon(
-												painter = painterResource(id = R.drawable.ic_radio_button_unchecked),
-												contentDescription = "Not Selected",
-												tint = MaterialTheme.colorScheme.onSurfaceVariant
-											)
-										}
-									},
-									onClick = {
-										viewModel.setDndOffVibration(pattern)
-										viewModel.playSelectedVibration(pattern)
-										dndOffVibrationExpanded = false
-									}
-								)
-							}
-						}
-						Spacer(modifier = Modifier.height(20.dp))
-					}
-				}
-
-				SettingsSwitchItem(
-					title = stringResource(id = R.string.use_custom_vibration_strength),
-					description = stringResource(id = R.string.use_custom_vibration_description),
-					checked = useCustomVibration,
-					onCheckedChange = { viewModel.setUseCustomVibration(it) },
-				)
-
-				if (useCustomVibration) {
-					SettingsSliderItem(
-						title = stringResource(id = R.string.custom_vibration_strength),
-						sliderContent = {
-							var sliderPosition by remember { mutableStateOf(customVibrationStrength) }
-							LaunchedEffect(customVibrationStrength) {
-								sliderPosition = customVibrationStrength
-							}
-							Slider(
-								value = sliderPosition,
-								onValueChange = { newStrength ->
-									// Snap to nearest step (0.0, 0.33, 0.66, 1.0)
-									val steps = listOf(0f, 0.33f, 0.66f, 1f)
-									val nearestStep =
-										steps.minByOrNull { kotlin.math.abs(it - newStrength) } ?: newStrength
-									sliderPosition = nearestStep
-								},
-								onValueChangeFinished = {
-									viewModel.setCustomVibrationStrength(sliderPosition)
-									viewModel.playSelectedVibration(VibrationPattern.SINGLE_PULSE)
-								},
-								modifier = Modifier.width(200.dp),
-								steps = 2 // This creates 4 discrete points (start, 2 steps, and end)
+							ScheduleSection(
+								title = null,
+								enabled = soundScheduleEnabled,
+								onEnabledChange = { viewModel.setSoundScheduleEnabled(it) },
+								description = stringResource(id = R.string.sound_schedule_description),
+								startTime = soundScheduleStartTime,
+								onStartTimeChange = { viewModel.setSoundScheduleStartTime(it) },
+								endTime = soundScheduleEndTime,
+								onEndTimeChange = { viewModel.setSoundScheduleEndTime(it) },
+								selectedDays = soundScheduleDays,
+								onDaysChange = { viewModel.setSoundScheduleDays(it) }
 							)
 						}
-					)
+					}
 				}
 
-				Spacer(modifier = Modifier.height(12.dp))
+			item {
+				Column {
+					// Vibration Section
+					Text(
+						text = stringResource(id = R.string.vibration),
+						color = MaterialTheme.colorScheme.primary,
+						style = MaterialTheme.typography.titleLarge.copy(
+							fontWeight = FontWeight.Bold
+						),
+						modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+					)
 
-				ScheduleSection(
-					title = null,
-					enabled = vibrationScheduleEnabled,
-					onEnabledChange = { viewModel.setVibrationScheduleEnabled(it) },
-					description = stringResource(id = R.string.vibration_schedule_description),
-					startTime = vibrationScheduleStartTime,
-					onStartTimeChange = { viewModel.setVibrationScheduleStartTime(it) },
-					endTime = vibrationScheduleEndTime,
-					onEndTimeChange = { viewModel.setVibrationScheduleEndTime(it) },
-					selectedDays = vibrationScheduleDays,
-					onDaysChange = { viewModel.setVibrationScheduleDays(it) }
-				)
+					SettingsSwitchItem(
+						title = stringResource(id = R.string.vibration_enabled),
+						description = stringResource(id = R.string.vibration_enabled_description),
+						checked = vibrationEnabled,
+						onCheckedChange = { viewModel.setVibrationEnabled(it) },
+					)
+
+					if (vibrationEnabled) {
+						var dndOnVibrationExpanded by remember { mutableStateOf(false) }
+						var dndOffVibrationExpanded by remember { mutableStateOf(false) }
+						val vibrationSheetState = rememberModalBottomSheetState()
+
+						SettingsClickableItem(
+							title = stringResource(id = R.string.dnd_on_vibration_pattern),
+							description = viewModel.dndOnVibration.collectAsState().value.displayName,
+							trailingIcon = {
+								Icon(Icons.Default.ArrowDropDown, "Select vibration pattern")
+							},
+							onClick = { dndOnVibrationExpanded = true }
+						)
+
+						if (dndOnVibrationExpanded) {
+							ModalBottomSheet(
+								onDismissRequest = { dndOnVibrationExpanded = false },
+								sheetState = vibrationSheetState
+							) {
+								Column {
+									viewModel.availableVibrationPatterns.forEach { pattern ->
+										SettingsClickableItem(
+											title = pattern.displayName,
+											trailingIcon = {
+												if (pattern == viewModel.dndOnVibration.collectAsState().value) {
+													Icon(
+														painter = painterResource(id = R.drawable.ic_radio_button_checked),
+														contentDescription = "Selected",
+														tint = MaterialTheme.colorScheme.primary
+													)
+												} else {
+													Icon(
+														painter = painterResource(id = R.drawable.ic_radio_button_unchecked),
+														contentDescription = "Not Selected",
+														tint = MaterialTheme.colorScheme.onSurfaceVariant
+													)
+												}
+											},
+											onClick = {
+												viewModel.setDndOnVibration(pattern)
+												viewModel.playSelectedVibration(pattern)
+												dndOnVibrationExpanded = false
+											}
+										)
+									}
+								}
+								Spacer(modifier = Modifier.height(20.dp))
+							}
+						}
+
+						SettingsClickableItem(
+							title = stringResource(id = R.string.dnd_off_vibration_pattern),
+							description = viewModel.dndOffVibration.collectAsState().value.displayName,
+							trailingIcon = {
+								Icon(Icons.Default.ArrowDropDown, "Select vibration pattern")
+							},
+							onClick = { dndOffVibrationExpanded = true }
+						)
+
+						if (dndOffVibrationExpanded) {
+							ModalBottomSheet(
+								onDismissRequest = { dndOffVibrationExpanded = false },
+								sheetState = vibrationSheetState
+							) {
+								Column {
+									viewModel.availableVibrationPatterns.forEach { pattern ->
+										SettingsClickableItem(
+											title = pattern.displayName,
+											trailingIcon = {
+												if (pattern == viewModel.dndOffVibration.collectAsState().value) {
+													Icon(
+														painter = painterResource(id = R.drawable.ic_radio_button_checked),
+														contentDescription = "Selected",
+														tint = MaterialTheme.colorScheme.primary
+													)
+												} else {
+													Icon(
+														painter = painterResource(id = R.drawable.ic_radio_button_unchecked),
+														contentDescription = "Not Selected",
+														tint = MaterialTheme.colorScheme.onSurfaceVariant
+													)
+												}
+											},
+											onClick = {
+												viewModel.setDndOffVibration(pattern)
+												viewModel.playSelectedVibration(pattern)
+												dndOffVibrationExpanded = false
+											}
+										)
+									}
+								}
+								Spacer(modifier = Modifier.height(20.dp))
+							}
+						}
+
+						SettingsSwitchItem(
+							title = stringResource(id = R.string.use_custom_vibration_strength),
+							description = stringResource(id = R.string.use_custom_vibration_description),
+							checked = useCustomVibration,
+							onCheckedChange = { viewModel.setUseCustomVibration(it) },
+						)
+
+						if (useCustomVibration) {
+							SettingsSliderItem(
+								title = stringResource(R.string.custom_vibration_strength),
+								currentValue = customVibrationStrength,
+								steps = (1..4).map { it * 0.25f },
+								onValueChanged = {
+									viewModel.setCustomVibrationStrength(it)
+									viewModel.playSelectedVibration(VibrationPattern.SINGLE_PULSE)
+								},
+								valueLabel = {
+									Text(
+										text = "${(viewModel.customVibrationStrength.collectAsState().value * 100).toInt()}%",
+										style = MaterialTheme.typography.bodySmall,
+										color = MaterialTheme.colorScheme.onSurfaceVariant
+									)
+								}
+							)
+						}
+
+						Spacer(modifier = Modifier.height(12.dp))
+
+						ScheduleSection(
+							title = null,
+							enabled = vibrationScheduleEnabled,
+							onEnabledChange = { viewModel.setVibrationScheduleEnabled(it) },
+							description = stringResource(id = R.string.vibration_schedule_description),
+							startTime = vibrationScheduleStartTime,
+							onStartTimeChange = { viewModel.setVibrationScheduleStartTime(it) },
+							endTime = vibrationScheduleEndTime,
+							onEndTimeChange = { viewModel.setVibrationScheduleEndTime(it) },
+							selectedDays = vibrationScheduleDays,
+							onDaysChange = { viewModel.setVibrationScheduleDays(it) }
+						)
+					}
+				}
+			}
+
+			item {
+				Column {
+					Text(
+						text = stringResource(id = R.string.extras),
+						color = MaterialTheme.colorScheme.primary,
+						style = MaterialTheme.typography.titleLarge.copy(
+							fontWeight = FontWeight.Bold
+						),
+						modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+					)
+
+					SettingsClickableItem(
+						title = stringResource(id = R.string.join_telegram),
+						description = stringResource(id = R.string.join_telegram_description),
+						leadingIcon = {
+							Icon(
+								painter = painterResource(id = R.drawable.telegram),
+								contentDescription = "Telegram Icon",
+								tint = MaterialTheme.colorScheme.primary,
+								modifier = Modifier.width(24.dp)
+							)
+						},
+						onClick = {
+							val telegramUsername = "flip_2_dnd"
+							val telegramUri = "tg://resolve?domain=$telegramUsername"
+							val intent = Intent(Intent.ACTION_VIEW, Uri.parse(telegramUri))
+							try {
+								context.startActivity(intent)
+							} catch (e: ActivityNotFoundException) {
+								Toast.makeText(context, "Telegram app not found", Toast.LENGTH_SHORT).show()
+								println("No activity found to handle the intent: $e")
+							}
+						}
+					)
+
+					SettingsClickableItem(
+						title = stringResource(id = R.string.support_developer),
+						description = stringResource(id = R.string.support_developer_description),
+						leadingIcon = {
+							Icon(
+								painter = painterResource(id = R.drawable.ic_coin),
+								contentDescription = "Support Icon",
+								tint = MaterialTheme.colorScheme.primary
+							)
+						},
+						onClick = onDonateClick
+					)
+
+					SettingsClickableItem(
+						title = "Version",
+						description = "$versionName ($versionCode)",
+						leadingIcon = {
+							Icon(
+								imageVector = Icons.Default.Info,
+								contentDescription = "Version Icon",
+								tint = MaterialTheme.colorScheme.primary
+							)
+						},
+						onClick = { showChangelogSheet = true }
+					)
+
+					if (showChangelogSheet) {
+						ModalBottomSheet(
+							onDismissRequest = { showChangelogSheet = false },
+							sheetState = changelogSheetState,
+							containerColor = MaterialTheme.colorScheme.surface,
+							tonalElevation = 8.dp
+						) {
+							Column(
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(24.dp)
+							) {
+								Text(
+									text = "Changelog",
+									style = MaterialTheme.typography.headlineSmall,
+									fontWeight = FontWeight.Bold,
+									color = MaterialTheme.colorScheme.primary
+								)
+								Spacer(modifier = Modifier.height(16.dp))
+								Text(
+									text = changelogText,
+									style = MaterialTheme.typography.bodyLarge,
+									lineHeight = 24.sp
+								)
+								Spacer(modifier = Modifier.height(24.dp))
+							}
+						}
+					}
+				}
 			}
 		}
 	}
-
-	item {
-		Column {
-			Text(
-				text = stringResource(id = R.string.extras),
-				color = MaterialTheme.colorScheme.primary,
-				style = MaterialTheme.typography.titleLarge.copy(
-					fontWeight = FontWeight.Bold
-				),
-				modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
-			)
-
-			SettingsClickableItem(
-				title = stringResource(id = R.string.join_telegram),
-				description = stringResource(id = R.string.join_telegram_description),
-				leadingIcon = {
-					Icon(
-						painter = painterResource(id = R.drawable.telegram),
-						contentDescription = "Telegram Icon",
-						tint = MaterialTheme.colorScheme.primary,
-						modifier = Modifier.width(24.dp)
-					)
-				},
-				onClick = {
-					val telegramUsername = "flip_2_dnd"
-					val telegramUri = "tg://resolve?domain=$telegramUsername"
-					val intent = Intent(Intent.ACTION_VIEW, Uri.parse(telegramUri))
-					try {
-						context.startActivity(intent)
-					} catch (e: ActivityNotFoundException) {
-						Toast.makeText(context, "Telegram app not found", Toast.LENGTH_SHORT).show()
-						println("No activity found to handle the intent: $e")
-					}
-				}
-			)
-
-			SettingsClickableItem(
-				title = stringResource(id = R.string.support_developer),
-				description = stringResource(id = R.string.support_developer_description),
-				leadingIcon = {
-					Icon(
-						painter = painterResource(id = R.drawable.ic_coin),
-						contentDescription = "Support Icon",
-						tint = MaterialTheme.colorScheme.primary
-					)
-				},
-				onClick = onDonateClick
-			)
-
-			SettingsClickableItem(
-				title = "Version",
-				description = "$versionName ($versionCode)",
-				leadingIcon = {
-					Icon(
-						imageVector = Icons.Default.Info,
-						contentDescription = "Version Icon",
-						tint = MaterialTheme.colorScheme.primary
-					)
-				},
-				onClick = { showChangelogSheet = true }
-			)
-
-			if (showChangelogSheet) {
-				ModalBottomSheet(
-					onDismissRequest = { showChangelogSheet = false },
-					sheetState = changelogSheetState,
-					containerColor = MaterialTheme.colorScheme.surface,
-					tonalElevation = 8.dp
-				) {
-					Column(
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(24.dp)
-					) {
-						Text(
-							text = "Changelog",
-							style = MaterialTheme.typography.headlineSmall,
-							fontWeight = FontWeight.Bold,
-							color = MaterialTheme.colorScheme.primary
-						)
-						Spacer(modifier = Modifier.height(16.dp))
-						Text(
-							text = changelogText,
-							style = MaterialTheme.typography.bodyLarge,
-							lineHeight = 24.sp
-						)
-						Spacer(modifier = Modifier.height(24.dp))
-					}
-				}
-			}
-		}
-	}
-}
-}
 }
 
 @Composable
 private fun ScheduleSection(
-    title: String? = null,
-    enabled: Boolean,
-    onEnabledChange: (Boolean) -> Unit,
-    description: String,
-    startTime: String,
-    onStartTimeChange: (String) -> Unit,
-    endTime: String,
-    onEndTimeChange: (String) -> Unit,
-    selectedDays: Set<Int>,
-    onDaysChange: (Set<Int>) -> Unit
+	title: String? = null,
+	enabled: Boolean,
+	onEnabledChange: (Boolean) -> Unit,
+	description: String,
+	startTime: String,
+	onStartTimeChange: (String) -> Unit,
+	endTime: String,
+	onEndTimeChange: (String) -> Unit,
+	selectedDays: Set<Int>,
+	onDaysChange: (Set<Int>) -> Unit
 ) {
-    val context = LocalContext.current
+	val context = LocalContext.current
 
-    Column {
-        if (title != null) {
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
-            )
-        }
+	Column {
+		if (title != null) {
+			Text(
+				text = title,
+				color = MaterialTheme.colorScheme.primary,
+				style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+				modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+			)
+		}
 
-        SettingsSwitchItem(
-            title = stringResource(id = R.string.schedule_enabled),
-            description = description,
-            checked = enabled,
-            onCheckedChange = onEnabledChange,
-        )
+		SettingsSwitchItem(
+			title = stringResource(id = R.string.schedule_enabled),
+			description = description,
+			checked = enabled,
+			onCheckedChange = onEnabledChange,
+		)
 
-        if (enabled) {
-            SettingsClickableItem(
-                title = stringResource(id = R.string.start_time),
-                description = startTime,
-                onClick = {
-                    val parts = startTime.split(":")
-                    val hour = parts.getOrNull(0)?.toIntOrNull() ?: 0
-                    val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
-                    TimePickerDialog(
-                        context,
-                        { _, h, m ->
-                            onStartTimeChange(String.format("%02d:%02d", h, m))
-                        },
-                        hour,
-                        minute,
-                        true
-                    ).show()
-                }
-            )
+		if (enabled) {
+			SettingsClickableItem(
+				title = stringResource(id = R.string.start_time),
+				description = startTime,
+				onClick = {
+					val parts = startTime.split(":")
+					val hour = parts.getOrNull(0)?.toIntOrNull() ?: 0
+					val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+					TimePickerDialog(
+						context,
+						{ _, h, m ->
+							onStartTimeChange(String.format("%02d:%02d", h, m))
+						},
+						hour,
+						minute,
+						true
+					).show()
+				}
+			)
 
-            SettingsClickableItem(
-                title = stringResource(id = R.string.end_time),
-                description = endTime,
-                onClick = {
-                    val parts = endTime.split(":")
-                    val hour = parts.getOrNull(0)?.toIntOrNull() ?: 0
-                    val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
-                    TimePickerDialog(
-                        context,
-                        { _, h, m ->
-                            onEndTimeChange(String.format("%02d:%02d", h, m))
-                        },
-                        hour,
-                        minute,
-                        true
-                    ).show()
-                }
-            )
+			SettingsClickableItem(
+				title = stringResource(id = R.string.end_time),
+				description = endTime,
+				onClick = {
+					val parts = endTime.split(":")
+					val hour = parts.getOrNull(0)?.toIntOrNull() ?: 0
+					val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+					TimePickerDialog(
+						context,
+						{ _, h, m ->
+							onEndTimeChange(String.format("%02d:%02d", h, m))
+						},
+						hour,
+						minute,
+						true
+					).show()
+				}
+			)
 
-            Text(
-                text = stringResource(id = R.string.days),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+			Text(
+				text = stringResource(id = R.string.days),
+				style = MaterialTheme.typography.titleMedium,
+				modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+			)
 
-            DayPicker(
-                selectedDays = selectedDays,
-                onDaysChange = onDaysChange
-            )
-        }
-    }
+			DayPicker(
+				selectedDays = selectedDays,
+				onDaysChange = onDaysChange
+			)
+		}
+	}
 }
 
 @Composable
 private fun DayPicker(
-    selectedDays: Set<Int>,
-    onDaysChange: (Set<Int>) -> Unit
+	selectedDays: Set<Int>,
+	onDaysChange: (Set<Int>) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        val daysOfWeek = listOf("S", "M", "T", "W", "T", "F", "S")
-        daysOfWeek.forEachIndexed { index, day ->
-            val dayValue = index + 1
-            val isSelected = selectedDays.contains(dayValue)
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    )
-                    .clickable {
-                        val newDays = if (isSelected) {
-                            selectedDays - dayValue
-                        } else {
-                            selectedDays + dayValue
-                        }
-                        onDaysChange(newDays)
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = day,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = 16.dp, vertical = 8.dp),
+		horizontalArrangement = Arrangement.SpaceBetween
+	) {
+		val daysOfWeek = listOf("S", "M", "T", "W", "T", "F", "S")
+		daysOfWeek.forEachIndexed { index, day ->
+			val dayValue = index + 1
+			val isSelected = selectedDays.contains(dayValue)
+			Box(
+				modifier = Modifier
+					.size(40.dp)
+					.clip(RoundedCornerShape(20.dp))
+					.background(
+						if (isSelected) MaterialTheme.colorScheme.primary
+						else MaterialTheme.colorScheme.surfaceVariant
+					)
+					.clickable {
+						val newDays = if (isSelected) {
+							selectedDays - dayValue
+						} else {
+							selectedDays + dayValue
+						}
+						onDaysChange(newDays)
+					},
+				contentAlignment = Alignment.Center
+			) {
+				Text(
+					text = day,
+					color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+					else MaterialTheme.colorScheme.onSurfaceVariant,
+					fontWeight = FontWeight.Bold
+				)
+			}
+		}
+	}
 }
 
 @Composable
@@ -1136,57 +1113,6 @@ fun SettingsSwitchItem(
 }
 
 @Composable
-fun SettingsSliderItem(
-	title: String,
-	description: String? = null,
-	sliderContent: @Composable () -> Unit
-) {
-	Card(
-		shape = RoundedCornerShape(16.dp),
-		colors = CardDefaults.cardColors(
-			containerColor = MaterialTheme.colorScheme.surfaceContainer
-		),
-		elevation = CardDefaults.cardElevation(
-			defaultElevation = 1.dp
-		),
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(vertical = 6.dp)
-			.clip(RoundedCornerShape(16.dp))
-	) {
-		Column(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(horizontal = 16.dp, vertical = 12.dp)
-		) {
-			Row(
-				modifier = Modifier.fillMaxWidth(),
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.SpaceBetween
-			) {
-				Column(
-					modifier = Modifier.weight(1f)
-				) {
-					Text(
-						text = title,
-						style = MaterialTheme.typography.titleMedium,
-					)
-					if (description != null) {
-						Spacer(modifier = Modifier.height(4.dp))
-						Text(
-							text = description,
-							style = MaterialTheme.typography.bodyMedium,
-							color = MaterialTheme.colorScheme.onSurfaceVariant,
-						)
-					}
-				}
-				sliderContent()
-			}
-		}
-	}
-}
-
-@Composable
 fun SettingsClickableItem(
 	title: String,
 	description: String? = null,
@@ -1240,6 +1166,79 @@ fun SettingsClickableItem(
 				if (trailingIcon != null) {
 					trailingIcon()
 				}
+			}
+		}
+	}
+}
+
+@Composable
+fun SettingsSliderItem(
+	title: String,
+	description: String? = null,
+	currentValue: Float,
+	steps: List<Float>,
+	onValueChanged: (Float) -> Unit,
+	onValueChangeFinished: (() -> Unit)? = null,
+	valueLabel: @Composable (() -> Unit)? = null
+) {
+	Card(
+		shape = RoundedCornerShape(16.dp),
+		colors = CardDefaults.cardColors(
+			containerColor = MaterialTheme.colorScheme.surfaceContainer
+		),
+		elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(vertical = 6.dp)
+			.clip(RoundedCornerShape(16.dp))
+	) {
+
+		Column(
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(horizontal = 16.dp, vertical = 12.dp)
+		) {
+
+			// ---- Title ----
+			Text(title, style = MaterialTheme.typography.titleMedium)
+
+			// ---- Description ----
+			if (description != null) {
+				Spacer(Modifier.height(4.dp))
+				Text(
+					description,
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant
+				)
+			}
+
+			Spacer(Modifier.height(12.dp))
+
+			// ---- Internal state syncing with currentValue ----
+			var sliderPosition by remember { mutableFloatStateOf(currentValue) }
+
+			LaunchedEffect(currentValue) {
+				sliderPosition = currentValue
+			}
+
+			// ---- Material Slider (sans ticks, suivi propre M3) ----
+			Slider(
+				value = sliderPosition,
+				onValueChange = { newValue ->
+					sliderPosition = steps.minByOrNull { abs(it - newValue) } ?: newValue
+				},
+				onValueChangeFinished = {
+					onValueChanged(sliderPosition)
+					onValueChangeFinished?.invoke()
+				},
+				valueRange = steps.first()..steps.last(),
+				modifier = Modifier.fillMaxWidth()
+			)
+
+			// ---- Optional value label ----
+			if (valueLabel != null) {
+				Spacer(Modifier.height(6.dp))
+				valueLabel()
 			}
 		}
 	}

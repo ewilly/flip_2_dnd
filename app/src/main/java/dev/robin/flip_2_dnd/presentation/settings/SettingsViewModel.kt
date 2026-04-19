@@ -87,41 +87,47 @@ class SettingsViewModel @Inject constructor(
 	private val _headphoneDetectionEnabled = MutableStateFlow(false)
 	val headphoneDetectionEnabled = _headphoneDetectionEnabled.asStateFlow()
 
+	private val _pocketDetectionEnabled = MutableStateFlow(true)
+	val pocketDetectionEnabled = _pocketDetectionEnabled.asStateFlow()
+
+	private val _lightThreshold = MutableStateFlow(5f)
+	val lightThreshold = _lightThreshold.asStateFlow()
+
 	private val _dndScheduleEnabled = MutableStateFlow(false)
-    val dndScheduleEnabled = _dndScheduleEnabled.asStateFlow()
+	val dndScheduleEnabled = _dndScheduleEnabled.asStateFlow()
 
-    private val _dndScheduleStartTime = MutableStateFlow("22:00")
-    val dndScheduleStartTime = _dndScheduleStartTime.asStateFlow()
+	private val _dndScheduleStartTime = MutableStateFlow("22:00")
+	val dndScheduleStartTime = _dndScheduleStartTime.asStateFlow()
 
-    private val _dndScheduleEndTime = MutableStateFlow("07:00")
-    val dndScheduleEndTime = _dndScheduleEndTime.asStateFlow()
+	private val _dndScheduleEndTime = MutableStateFlow("07:00")
+	val dndScheduleEndTime = _dndScheduleEndTime.asStateFlow()
 
-    private val _dndScheduleDays = MutableStateFlow(setOf(1, 2, 3, 4, 5, 6, 7))
-    val dndScheduleDays = _dndScheduleDays.asStateFlow()
+	private val _dndScheduleDays = MutableStateFlow(setOf(1, 2, 3, 4, 5, 6, 7))
+	val dndScheduleDays = _dndScheduleDays.asStateFlow()
 
-    private val _soundScheduleEnabled = MutableStateFlow(false)
-    val soundScheduleEnabled = _soundScheduleEnabled.asStateFlow()
+	private val _soundScheduleEnabled = MutableStateFlow(false)
+	val soundScheduleEnabled = _soundScheduleEnabled.asStateFlow()
 
-    private val _soundScheduleStartTime = MutableStateFlow("22:00")
-    val soundScheduleStartTime = _soundScheduleStartTime.asStateFlow()
+	private val _soundScheduleStartTime = MutableStateFlow("22:00")
+	val soundScheduleStartTime = _soundScheduleStartTime.asStateFlow()
 
-    private val _soundScheduleEndTime = MutableStateFlow("07:00")
-    val soundScheduleEndTime = _soundScheduleEndTime.asStateFlow()
+	private val _soundScheduleEndTime = MutableStateFlow("07:00")
+	val soundScheduleEndTime = _soundScheduleEndTime.asStateFlow()
 
-    private val _soundScheduleDays = MutableStateFlow(setOf(1, 2, 3, 4, 5, 6, 7))
-    val soundScheduleDays = _soundScheduleDays.asStateFlow()
+	private val _soundScheduleDays = MutableStateFlow(setOf(1, 2, 3, 4, 5, 6, 7))
+	val soundScheduleDays = _soundScheduleDays.asStateFlow()
 
-    private val _vibrationScheduleEnabled = MutableStateFlow(false)
-    val vibrationScheduleEnabled = _vibrationScheduleEnabled.asStateFlow()
+	private val _vibrationScheduleEnabled = MutableStateFlow(false)
+	val vibrationScheduleEnabled = _vibrationScheduleEnabled.asStateFlow()
 
-    private val _vibrationScheduleStartTime = MutableStateFlow("22:00")
-    val vibrationScheduleStartTime = _vibrationScheduleStartTime.asStateFlow()
+	private val _vibrationScheduleStartTime = MutableStateFlow("22:00")
+	val vibrationScheduleStartTime = _vibrationScheduleStartTime.asStateFlow()
 
-    private val _vibrationScheduleEndTime = MutableStateFlow("07:00")
-    val vibrationScheduleEndTime = _vibrationScheduleEndTime.asStateFlow()
+	private val _vibrationScheduleEndTime = MutableStateFlow("07:00")
+	val vibrationScheduleEndTime = _vibrationScheduleEndTime.asStateFlow()
 
-    private val _vibrationScheduleDays = MutableStateFlow(setOf(1, 2, 3, 4, 5, 6, 7))
-    val vibrationScheduleDays = _vibrationScheduleDays.asStateFlow()
+	private val _vibrationScheduleDays = MutableStateFlow(setOf(1, 2, 3, 4, 5, 6, 7))
+	val vibrationScheduleDays = _vibrationScheduleDays.asStateFlow()
 
 	init {
 		checkSecureSettingsPermission()
@@ -221,6 +227,16 @@ class SettingsViewModel @Inject constructor(
 			}
 		}
 		viewModelScope.launch {
+			settingsRepository.getPocketDetectionEnabled().collect { enabled ->
+				_pocketDetectionEnabled.value = enabled
+			}
+		}
+		viewModelScope.launch {
+			settingsRepository.getLightThreshold().collect { threshold ->
+				_lightThreshold.value = threshold
+			}
+		}
+		viewModelScope.launch {
 			settingsRepository.getFlashlightDetectionEnabled().collect { enabled ->
 				_flashlightDetectionEnabled.value = enabled
 			}
@@ -233,6 +249,16 @@ class SettingsViewModel @Inject constructor(
 		viewModelScope.launch {
 			settingsRepository.getHeadphoneDetectionEnabled().collect { enabled ->
 				_headphoneDetectionEnabled.value = enabled
+			}
+		}
+		viewModelScope.launch {
+			settingsRepository.getPocketDetectionEnabled().collect { enabled ->
+				_pocketDetectionEnabled.value = enabled
+			}
+		}
+		viewModelScope.launch {
+			settingsRepository.getLightThreshold().collect { threshold ->
+				_lightThreshold.value = threshold
 			}
 		}
 		viewModelScope.launch {
@@ -414,6 +440,18 @@ class SettingsViewModel @Inject constructor(
 	fun setHeadphoneDetectionEnabled(enabled: Boolean) {
 		viewModelScope.launch {
 			settingsRepository.setHeadphoneDetectionEnabled(enabled)
+		}
+	}
+
+	fun setPocketDetectionEnabled(enabled: Boolean) {
+		viewModelScope.launch {
+			settingsRepository.setPocketDetectionEnabled(enabled)
+		}
+	}
+
+	fun setLightThreshold(threshold: Float) {
+		viewModelScope.launch {
+			settingsRepository.setLightThreshold(threshold)
 		}
 	}
 
